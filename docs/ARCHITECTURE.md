@@ -7,6 +7,7 @@
 | 层次 | 技术选型 |
 | --- | --- |
 | 应用 | Java 21、Spring Boot 3、Maven、MyBatis-Plus |
+| 认证 | JWT（JJWT，HS256）、BCryptPasswordEncoder、统一认证 Filter；不引入完整 Spring Security |
 | 数据 | MySQL 8 / InnoDB、Flyway |
 | 缓存 | Redis、Caffeine、Redisson |
 | 异步 | RocketMQ、Transactional Outbox、Spring Scheduling |
@@ -52,6 +53,7 @@ flowchart TD
 | 接口 | 用途 |
 | --- | --- |
 | POST /api/auth/register、/api/auth/login | 注册登录 |
+| POST /api/auth/logout、GET /api/me | 退出登录（客户端丢弃令牌）、当前用户信息 |
 | GET /api/games、/api/games/{id} | 列表与详情 |
 | PUT /api/me/ratings/{gameId} | 设置评分 |
 | PUT /api/me/favorites/{gameId}、DELETE 同路径 | 收藏与取消 |
@@ -60,7 +62,20 @@ flowchart TD
 | GET /api/recommendations、/api/rankings | 推荐与榜单 |
 | GET /api/guides、POST /api/chat | 攻略与智能对话 |
 
-服务端认证上下文确定用户身份；参数校验、分页上限、排序白名单、统一异常响应和 requestId。按阶段建立数据表。
+`GET /api/games` 查询参数：`q`（名称模糊搜索，≤50 字符）、`tagId`、`platform`、`minPrice` / `maxPrice`（非负）、`sort`（白名单：`rating` 默认 / `favorite` / `price_asc` / `price_desc` / `newest`）、`page`（默认 1）、`size`（默认 20，上限 50）。错误码：排序不在白名单 40002、价格区间倒置 40003、游戏不存在 40401、参数非法 40001。
+
+所有 /api/** 请求先经统一认证 Filter 解析 Bearer Token；服务端认证上下文确定用户身份，业务接口不接受客户端提交的用户标识；参数校验、分页上限、排序白名单、统一异常响应和 requestId。按阶段建立数据表。
+
+### 认证与令牌（第一阶段）
+
+- 令牌：JWT Access Token，HS256 签名，由 JJWT 签发与解析，不自行实现签名算法。声明确认 `sub`（用户 ID）、`username`、`jti`、`iat`、`exp`；默认有效期 2 小时，可配置。密钥通过 `JWT_SECRET` 环境变量注入，长度不低于 256 位；开发默认值仅用于本地。
+- 密码：使用 `BCryptPasswordEncoder` 哈希与校验；明文密码不落库、不写日志。
+- 认证入口：统一的 Servlet Filter（`OncePerRequestFilter`）覆盖 `/api/**`；`/api/auth/register`、`/api/auth/login` 以及 `GET /api/games*`、`GET /api/tags` 为公开路径。Filter 依次校验请求头格式、签名与有效期，成功后把当前用户放入请求上下文；失败统一返回 401 JSON。
+- 归属校验：业务接口只使用令牌解析出的用户身份，忽略客户端传入的 userId 等标识；`/api/me` 只返回令牌对应用户。后续阶段的个人行为接口沿用同一规则。
+- 退出登录：无状态设计，初版不维护服务端黑名单，客户端丢弃令牌即为退出；被丢弃的令牌在过期前仍能通过校验，这是已接受的取舍。若后续需要即时失效，按 `jti` 在 Redis 建黑名单。
+- 客户端存储：Access Token 存于 `sessionStorage`（关闭标签页即清除，缩短泄露窗口），每次请求通过 `Authorization: Bearer` 头携带；令牌不放入 URL、query 或日志。前端以 CSP（仅允许同源脚本）与输出转义降低 XSS 风险；生产环境必须启用 HTTPS。相比 `localStorage`，`sessionStorage` 减少了持久化泄露面；相比 HttpOnly Cookie，选择了实现直观、适配 SSE 的方案，XSS 防护依赖前端纪律。
+- SSE 兼容：原生 `EventSource` 无法设置请求头，第八阶段的流式对话使用 `fetch` + `ReadableStream` 携带 `Authorization` 头并解析 SSE 帧；禁止将令牌放入 URL 参数。
+- 范围：初版不引入 Refresh Token、Redis 令牌黑名单与 RBAC；令牌过期或无效时返回 401，客户端重新登录。
 
 ## 3. 事务与并发一致性
 
@@ -133,4 +148,4 @@ flowchart TD
 
 ## 9. 部署与必要验证
 
-Docker Compose 管理依赖；环境变量管理连接与凭据。核心集成测试与各阶段验收见 [开发路线](ROADMAP.md)。不增加 Kafka、Canal、复杂监控或独立评测服务作为首版必需组件。
+Docker Compose 管理依赖；环境变量管理数据库连接、JWT 密钥（如 `JWT_SECRET`）与凭据。核心集成测试与各阶段验收见 [开发路线](ROADMAP.md)。不增加 Kafka、Canal、复杂监控或独立评测服务作为首版必需组件。

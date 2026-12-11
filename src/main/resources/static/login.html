@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'">
+    <title>GameHub - 登录</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="index.html">GameHub</a>
+</header>
+<main>
+    <div class="auth-box">
+        <h1 id="title">登录</h1>
+        <div class="tabs">
+            <button id="tab-login" class="active" type="button">登录</button>
+            <button id="tab-register" type="button">注册</button>
+        </div>
+        <p class="status" id="status" hidden></p>
+        <form id="auth-form">
+            <div class="field">
+                <label for="username">用户名</label>
+                <input id="username" name="username" autocomplete="username" required
+                       minlength="3" maxlength="32" pattern="[A-Za-z0-9_]+">
+            </div>
+            <div class="field">
+                <label for="password">密码</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required>
+            </div>
+            <button class="submit" type="submit" id="submit">登录</button>
+        </form>
+    </div>
+</main>
+<script src="js/app.js"></script>
+<script src="js/login.js"></script>
+</body>
+</html>

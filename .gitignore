@@ -1,0 +1,13 @@
+# macOS
+.DS_Store
+
+# Maven
+target/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# 环境变量与凭据
+.env
