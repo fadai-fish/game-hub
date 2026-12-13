@@ -35,3 +35,5 @@ app:
 logging:
   level:
     com.gamehub: debug
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %5p [%X{requestId:-}] --- [%15.15t] %-40.40logger{39} : %m%n"

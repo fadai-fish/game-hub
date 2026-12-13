@@ -64,7 +64,7 @@ flowchart TD
 
 `GET /api/games` 查询参数：`q`（名称模糊搜索，≤50 字符）、`tagId`、`platform`、`minPrice` / `maxPrice`（非负）、`sort`（白名单：`rating` 默认 / `favorite` / `price_asc` / `price_desc` / `newest`）、`page`（默认 1）、`size`（默认 20，上限 50）。错误码：排序不在白名单 40002、价格区间倒置 40003、游戏不存在 40401、参数非法 40001。
 
-所有 /api/** 请求先经统一认证 Filter 解析 Bearer Token；服务端认证上下文确定用户身份，业务接口不接受客户端提交的用户标识；参数校验、分页上限、排序白名单、统一异常响应和 requestId。按阶段建立数据表。
+所有 /api/** 请求先经 RequestIdFilter 生成或透传 `X-Request-Id`（客户端传入值需匹配 `[A-Za-z0-9-]{8,64}`，否则重新生成；写入日志 MDC 并回显响应头），再经统一认证 Filter 解析 Bearer Token；服务端认证上下文确定用户身份，业务接口不接受客户端提交的用户标识；参数校验、分页上限、排序白名单、统一异常响应。按阶段建立数据表。
 
 ### 认证与令牌（第一阶段）
 
