@@ -21,8 +21,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
-
-    private final UserService userService;
+    //保证依赖不可变
+    private final UserService userService;//final,声明不赋值，就必须在构造函数赋值，保证引用不可变
     private final JwtService jwtService;
 
     public AuthController(UserService userService, JwtService jwtService) {
